@@ -1,0 +1,30 @@
+{
+  "name": "omp-allinone",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "license": "MIT",
+  "description": "Function-oriented OMP extensions for live token metrics, transcript presentation, and sandboxed tool scripting",
+  "omp": {
+    "extensions": [
+      "./src/token-meter/index.ts",
+      "./src/transcript-ui/index.ts",
+      "./src/script-sandbox/index.ts"
+    ]
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "test:omp": "bun test/omp-script-smoke.ts",
+    "verify": "bun run typecheck && bun test && bun run test:omp"
+  },
+  "dependencies": {
+    "@earendil-works/pi-codemode": "1.10.0",
+    "grok-mermaid": "^0.2.2"
+  },
+  "devDependencies": {
+    "@oh-my-pi/pi-coding-agent": "19.7.1",
+    "@types/bun": "latest",
+    "typescript": "^5.9.3"
+  }
+}
