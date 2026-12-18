@@ -1,25 +1,21 @@
 import { fileURLToPath } from "node:url";
+import type { CodemodeResult, CodemodeTool, CodemodeWasmModule } from "@earendil-works/pi-codemode";
 import {
 	CodemodeSandbox,
 	loadQuickJSWasm,
-	type CodemodeResult,
-	type CodemodeTool,
-	type CodemodeWasmModule,
-} from "@earendil-works/pi-codemode";
+} from "./vendor/codemode-host.js";
 import { acquireWorkerPermit } from "./worker-gate.ts";
 
 const DEFAULT_TIMEOUT_MS = 300_000;
 const MEMORY_LIMIT_BYTES = 256 * 1024 * 1024;
 
 let cachedWasm: Promise<CodemodeWasmModule> | undefined;
+const WASM_PATH = fileURLToPath(new URL("./vendor/quickjs.wasm", import.meta.url));
+const WORKER_URL = new URL("./vendor/codemode-worker.js", import.meta.url);
 
 function getWasm(): Promise<CodemodeWasmModule> {
-	cachedWasm ??= loadQuickJSWasm(fileURLToPath(import.meta.resolve("quickjs-wasi/quickjs.wasm")));
+	cachedWasm ??= loadQuickJSWasm(WASM_PATH);
 	return cachedWasm;
-}
-
-function resolveWorkerUrl(): URL {
-	return new URL(import.meta.resolve("@earendil-works/pi-codemode/worker"));
 }
 
 export interface RunCodemodeOptions {
@@ -46,7 +42,7 @@ export async function runCodemode(options: RunCodemodeOptions): Promise<{
 			timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
 			memoryLimitBytes: MEMORY_LIMIT_BYTES,
 			wasm: await getWasm(),
-			workerUrl: resolveWorkerUrl(),
+			workerUrl: WORKER_URL,
 			acquireWorker: () => releasePermit,
 			onWorkerStarted(exited) {
 				workerStarted = true;

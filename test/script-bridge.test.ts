@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import { builtinModules } from "node:module";
+import { fileURLToPath } from "node:url";
 import {
 	buildNativeToolCode,
 	normalizeNativeToolResult,
@@ -96,5 +99,26 @@ describe("script result formatting", () => {
 		expect(output.spilledPath).toBe("C:/tmp/full.txt");
 		expect(output.text).toContain("Full output: C:/tmp/full.txt");
 		expect(saved.length).toBe(2000);
+	});
+});
+
+describe("bundled codemode runtime", () => {
+	const vendor = fileURLToPath(new URL("../src/script-sandbox/vendor/", import.meta.url));
+	const builtins = new Set(builtinModules);
+
+	test("exports the runtime API and ships QuickJS without external package imports", () => {
+		const host = readFileSync(`${vendor}codemode-host.js`, "utf8");
+		const worker = readFileSync(`${vendor}codemode-worker.js`, "utf8");
+		expect(host).toContain("loadQuickJSWasm");
+		expect(host).toContain("CodemodeSandbox");
+		expect(existsSync(`${vendor}quickjs.wasm`)).toBe(true);
+
+		for (const source of [host, worker]) {
+			for (const match of source.matchAll(/^import(?: .+? from)? ["']([^"']+)["'];?$/gm)) {
+				const specifier = match[1];
+				const allowed = specifier.startsWith(".") || builtins.has(specifier);
+				expect(allowed).toBe(true);
+			}
+		}
 	});
 });

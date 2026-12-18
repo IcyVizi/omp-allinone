@@ -11,7 +11,8 @@ import { ScriptStore } from "./store.ts";
 import { buildNativeToolCode, normalizeNativeToolResult, type NativeToolResultLike } from "./tool-bridge.ts";
 
 type EvalParams = {
-	language: "js" | "py" | "script";
+	language: "js" | "py";
+	runtime?: "bun" | "quickjs";
 	code: string;
 	title?: string;
 	timeout?: number;
@@ -20,12 +21,12 @@ type EvalParams = {
 
 const TOOL_DESCRIPTION = [
 	"Evaluate code or run a sandboxed tool-orchestration script.",
-	'Use language "js" or "py" for an OMP native persistent eval cell.',
-	'Use language "script" to run raw JavaScript as the body of an async function in an isolated QuickJS sandbox.',
-	"In script mode, call session tools as await tools.<name>(args). Only return, text(), image(), and console output come back to you.",
+	'Use language "js" (runtime "bun", the default) or language "py" for an OMP native persistent eval cell.',
+	'To run JavaScript in the isolated QuickJS sandbox, use language "js" with runtime "quickjs". The code is the body of an async function.',
+	"In QuickJS mode, call session tools as await tools.<name>(args). Only return, text(), image(), and console output come back to you.",
 	"Scripts have no fetch, process, require, filesystem, network, modules, or timers. Nested tool calls are real and go through OMP approval.",
 	'Before writing a script, inspect interfaces with `return await api("read")`, `return await api("bash")`, or `return await api({ query: "search files" })`.',
-	"Also available in script mode: ALL_TOOLS, searchTools(), describeTool(), describeNamespace(), store(key, value), load(key), exit(), and Promise.allSettled().",
+	"Also available in QuickJS mode: ALL_TOOLS, searchTools(), describeTool(), describeNamespace(), store(key, value), load(key), exit(), and Promise.allSettled().",
 	'Optional first line: // @options: {"max_output_tokens": 10000, "timeout_ms": 60000}',
 ].join("\n");
 
@@ -45,8 +46,12 @@ export default function scriptSandbox(pi: ExtensionAPI): void {
 
 	const z = pi.zod;
 	const parameters = z.object({
-		language: z.enum(["js", "py", "script"]).describe("Execution mode: OMP native js/py, or isolated script."),
-		code: z.string().describe("Native eval cell or raw JavaScript body for script mode."),
+		language: z.enum(["js", "py"]).describe("Code language: JavaScript or Python."),
+		runtime: z
+			.enum(["bun", "quickjs"])
+			.optional()
+			.describe('JavaScript runtime: "bun" for native eval (default), or "quickjs" for the isolated sandbox.'),
+		code: z.string().describe("Native eval cell or async-function body for QuickJS runtime."),
 		title: z.string().optional().describe("Short transcript label."),
 		timeout: z.number().optional().describe("Native eval timeout in seconds."),
 		reset: z.boolean().optional().describe("Reset the native js or py kernel before running."),
@@ -158,7 +163,14 @@ export default function scriptSandbox(pi: ExtensionAPI): void {
 		approval: "exec",
 		async execute(_toolCallId, rawParams, signal, onUpdate, ctx) {
 			const params = rawParams as unknown as EvalParams;
-			if (params.language === "script") {
+			if (params.runtime === "quickjs" && params.language !== "js") {
+				return {
+					content: [{ type: "text", text: 'The "quickjs" runtime requires language "js".' }],
+					details: { runtime: "script-sandbox", ok: false },
+					isError: true,
+				};
+			}
+			if (params.language === "js" && params.runtime === "quickjs") {
 				return executeScript(params, signal, onUpdate, ctx);
 			}
 			const forwarded: Record<string, unknown> = {

@@ -29,11 +29,12 @@ omp plugin install .
 
 `transcript-ui` 的配置保存在 `~/.omp/agent/omp-allinone/display.json`。
 
-`script-sandbox` 通过 OMP 原生 `eval` 工具的 `language: "script"` 模式调用：
+`script-sandbox` 通过 OMP `eval` 工具选择 `runtime: "quickjs"` 调用。`language: "js"` 使用 JavaScript，默认仍指向 OMP 原生 Bun 内核：
 
 ```json
 {
-  "language": "script",
+  "language": "js",
+  "runtime": "quickjs",
   "code": "const source = await tools.read({ path: 'package.json' }); return JSON.parse(source).name;"
 }
 ```

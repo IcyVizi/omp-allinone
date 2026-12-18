@@ -39,47 +39,55 @@ try {
 	};
 
 	const readResult = await run({
-		language: "script",
+		language: "js",
+		runtime: "quickjs",
 		code: "const source = await tools.read({ path: 'package.json' }); return JSON.parse(source).name;",
 	});
 	expectText(readResult, "omp-allinone", "basic read");
 
 	const isolation = await run({
-		language: "script",
+		language: "js",
+		runtime: "quickjs",
 		code: "return [typeof fetch, typeof process, typeof require, typeof setTimeout].join(',');",
 	});
 	expectText(isolation, "undefined,undefined,undefined,undefined", "sandbox isolation");
 
 	const parallel = await run({
-		language: "script",
+		language: "js",
+		runtime: "quickjs",
 		code: "const results = await Promise.allSettled([tools.read({ path: 'package.json' }), tools.read({ path: 'tsconfig.json' })]); return results.map(item => item.status).join(',');",
 	});
 	expectText(parallel, "fulfilled,fulfilled", "parallel tools");
 
 	const storeWrite = await run({
-		language: "script",
+		language: "js",
+		runtime: "quickjs",
 		code: 'store("counter", { value: 1 }); return load("counter").value;',
 	});
 	expectText(storeWrite, "1", "store initial write");
 	const storeUpdate = await run({
-		language: "script",
+		language: "js",
+		runtime: "quickjs",
 		code: 'const current = load("counter"); store("counter", { value: current.value + 1 }); return load("counter").value;',
 	});
 	expectText(storeUpdate, "2", "store update");
 	const storeRead = await run({
-		language: "script",
+		language: "js",
+		runtime: "quickjs",
 		code: 'return load("counter").value;',
 	});
 	expectText(storeRead, "2", "store read across calls");
 
 	const discovery = await run({
-		language: "script",
+		language: "js",
+		runtime: "quickjs",
 		code: 'return await api("read");',
 	});
 	expectText(discovery, "read", "API discovery");
 
 	const imageResult = await run({
-		language: "script",
+		language: "js",
+		runtime: "quickjs",
 		code: 'image("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nGQAAAAASUVORK5CYII="); return "image-ok";',
 	});
 	expectText(imageResult, "image-ok", "image output");
@@ -95,7 +103,8 @@ try {
 	expectText(nativeResult, "42", "native eval forwarding");
 
 	const timeoutResult = await run({
-		language: "script",
+		language: "js",
+		runtime: "quickjs",
 		code: '// @options: {"timeout_ms": 150}\nwhile (true) {}',
 	});
 	if (!timeoutResult.isError || !text(timeoutResult).includes("timeout")) {

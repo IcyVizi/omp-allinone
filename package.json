@@ -13,6 +13,7 @@
     ]
   },
   "scripts": {
+    "build:sandbox": "bun scripts/build-script-sandbox.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "test:omp": "bun test/omp-script-smoke.ts",
